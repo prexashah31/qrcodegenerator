@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>QR Code Generator</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<main class="app">
+    <header class="header">
+        <div class="brand">
+            <div class="logo" aria-hidden="true">QR</div>
+            <div>
+                <h1>QR Code Generator</h1>
+                <p class="subhead">Create a QR code, customize colors, and download as PNG / SVG / PDF.</p>
+            </div>
+        </div>
+    </header>
+
+    <section class="grid">
+        <section class="panel">
+            <div class="field">
+                <label for="qrText">Text / URL</label>
+                <input type="text" id="qrText" placeholder="https://example.com" autocomplete="off" />
+                <div class="hint">Tip: paste a link, Wi‑Fi string, or any text.</div>
+            </div>
+
+            <div class="row2">
+                <div class="field">
+                    <label for="size">Size <span id="sizeLabel" class="muted"></span></label>
+                    <input type="range" id="size" min="128" max="768" step="16" value="256" />
+                </div>
+                <div class="field">
+                    <label for="ecc">Error correction</label>
+                    <select id="ecc">
+                        <option value="M" selected>M (recommended)</option>
+                        <option value="L">L</option>
+                        <option value="Q">Q</option>
+                        <option value="H">H</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row2">
+                <div class="field">
+                    <label for="fgColor">QR color</label>
+                    <div class="colorRow">
+                        <input type="color" id="fgColor" value="#111827" />
+                        <input type="text" id="fgColorText" value="#111827" inputmode="text" />
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="bgColor">Background</label>
+                    <div class="colorRow">
+                        <input type="color" id="bgColor" value="#ffffff" />
+                        <input type="text" id="bgColorText" value="#ffffff" inputmode="text" />
+                    </div>
+                    <label class="check smallCheck">
+                        <input type="checkbox" id="bgTransparent" />
+                        <span>Transparent background (PNG / SVG)</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="callout" id="contrastCallout" role="status" aria-live="polite">
+                <div class="calloutTitle">Contrast check</div>
+                <div class="calloutBody">
+                    <span id="contrastRatio">—</span>
+                    <span id="contrastVerdict" class="badge">—</span>
+                </div>
+                <div class="hint">We check WCAG contrast ratio between QR modules and background (target ≥ 4.5:1).</div>
+            </div>
+
+            <div class="row2">
+                <div class="field">
+                    <label for="fileName">File name</label>
+                    <input type="text" id="fileName" value="qr-code" />
+                </div>
+                <div class="field">
+                    <label for="margin">Quiet zone</label>
+                    <select id="margin">
+                        <option value="1">Small</option>
+                        <option value="2" selected>Medium</option>
+                        <option value="4">Large</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field">
+                <div class="rowInline">
+                    <label class="check">
+                        <input type="checkbox" id="logoEnabled" />
+                        <span>Add logo in center</span>
+                    </label>
+                    <button id="btnClearLogo" type="button" class="ghost" disabled>Remove logo</button>
+                </div>
+                <input type="file" id="logoFile" accept="image/*" />
+                <div class="row2">
+                    <div class="field compact">
+                        <label for="logoScale">Logo size <span id="logoScaleLabel" class="muted"></span></label>
+                        <input type="range" id="logoScale" min="10" max="35" step="1" value="20" />
+                        <div class="hint">Recommended: 18–25% (too big can reduce scan reliability).</div>
+                    </div>
+                    <div class="field compact">
+                        <label class="check">
+                            <input type="checkbox" id="logoPad" checked />
+                            <span>White safety pad behind logo</span>
+                        </label>
+                        <div class="hint">Improves scannability by clearing QR modules under the logo.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button id="btnGenerate" class="primary" type="button">Generate</button>
+                <button id="btnPng" type="button" disabled>Download PNG</button>
+                <button id="btnSvg" type="button" disabled>Download SVG</button>
+                <button id="btnPdf" type="button" disabled>Download PDF</button>
+                <button id="btnSave" type="button" disabled>Save & Get Share Link</button>
+            </div>
+            <div id="shareLinkBox" class="callout" style="display: none; margin-top: 12px;">
+                <div class="calloutTitle">Shareable Link</div>
+                <div class="calloutBody">
+                    <input type="text" id="shareLink" readonly style="flex: 1; padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.22); color: var(--text); font-size: 13px;" />
+                    <button id="btnCopyLink" type="button" style="padding: 8px 14px;">Copy</button>
+                </div>
+            </div>
+            <div id="errorBox" class="error" hidden></div>
+        </section>
+
+        <section class="preview">
+            <div class="previewCard">
+                <div class="previewHeader">
+                    <div class="previewTitle">Preview</div>
+                    <a href="history.html" style="padding: 6px 10px; background: rgba(99, 102, 241, 0.2); color: var(--primary); text-decoration: none; border-radius: 8px; font-size: 12px; border: 1px solid rgba(99, 102, 241, 0.3); white-space: nowrap; transition: all 0.2s;" onmouseover="this.style.background='rgba(99, 102, 241, 0.3)'" onmouseout="this.style.background='rgba(99, 102, 241, 0.2)'">📊 History</a>
+                </div>
+                <div class="qrFrame" id="qrFrame">
+                    <div id="qrBox" class="qrBox" aria-label="QR code preview"></div>
+                </div>
+            </div>
+        </section>
+    </section>
+</main>
+
+<!-- QR generator (canvas + svg) -->
+<script src="vendor/qrcode.min.js"></script>
+<!-- PDF export -->
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="script.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>QR Code Viewer</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        h1 { margin: 0 0 20px; color: #333; }
+        .qr-container {
+            margin: 30px 0;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 12px;
+        }
+        .qr-container canvas {
+            max-width: 100%;
+            height: auto;
+        }
+        .info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 8px;
+            text-align: left;
+        }
+        .info p { margin: 8px 0; color: #666; }
+        .error {
+            color: #e74c3c;
+            padding: 15px;
+            background: #fee;
+            border-radius: 8px;
+        }
+        button {
+            margin-top: 20px;
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover { background: #5568d3; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>QR Code</h1>
+        <div id="loading">Loading...</div>
+        <div id="qr-container" class="qr-container" style="display: none;"></div>
+        <div id="info" class="info" style="display: none;"></div>
+        <div id="error" class="error" style="display: none;"></div>
+        <button id="downloadBtn" style="display: none;" onclick="downloadQR()">Download QR Code</button>
+    </div>
+
+    <script src="vendor/qrcode.min.js"></script>
+    <script>
+        const qrId = window.location.pathname.split('/qr/')[1];
+        let qrData = null;
+
+        async function loadQR() {
+            try {
+                const response = await fetch(`/api/qr/${qrId}`);
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.error || 'Failed to load QR code');
+                }
+
+                qrData = data.qrcode;
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('qr-container').style.display = 'block';
+                document.getElementById('info').style.display = 'block';
+                document.getElementById('downloadBtn').style.display = 'block';
+
+                // Generate QR code
+                const canvas = document.createElement('canvas');
+                document.getElementById('qr-container').appendChild(canvas);
+
+                await new Promise((resolve, reject) => {
+                    window.QRCode.toCanvas(canvas, qrData.text, {
+                        errorCorrectionLevel: qrData.ecc,
+                        width: qrData.size,
+                        margin: qrData.margin,
+                        color: {
+                            dark: qrData.fgColor,
+                            light: qrData.transparentBg ? '#00000000' : qrData.bgColor,
+                        },
+                    }, (err) => {
+                        if (err) reject(err);
+                        else resolve();
+                    });
+                });
+
+                // Show info
+                document.getElementById('info').innerHTML = `
+                    <p><strong>Text:</strong> ${qrData.text.substring(0, 100)}${qrData.text.length > 100 ? '...' : ''}</p>
+                    <p><strong>Size:</strong> ${qrData.size}px</p>
+                    <p><strong>Error Correction:</strong> ${qrData.ecc}</p>
+                    <p><strong>Created:</strong> ${new Date(qrData.createdAt).toLocaleString()}</p>
+                    <p><strong>Views:</strong> ${qrData.views}</p>
+                `;
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+                document.getElementById('error').textContent = error.message || 'Failed to load QR code';
+            }
+        }
+
+        function downloadQR() {
+            if (!qrData) return;
+            const canvas = document.querySelector('canvas');
+            const url = canvas.toDataURL('image/png');
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `qr-${qrId}.png`;
+            a.click();
+        }
+
+        if (qrId) {
+            loadQR();
+        } else {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'block';
+            document.getElementById('error').textContent = 'Invalid QR code ID';
+        }
+    </script>
+</body>
+</html>
